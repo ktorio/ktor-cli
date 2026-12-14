@@ -281,20 +281,7 @@ func main() {
 	case cli.HelpCommand:
 		cli.WriteUsage(os.Stdout)
 	case cli.CompletionCommand:
-		settings, err := network.FetchSettings(client)
-
-		if err != nil {
-			cli.ExitWithError(err, hasGlobalLog, homeDir)
-		}
-
-		shell := args.CommandArgs[0]
-		modules, err := network.ListArtifacts(client, settings.KtorVersion.DefaultId)
-
-		if err != nil {
-			cli.ExitWithError(err, hasGlobalLog, homeDir)
-		}
-
-		s, err := command.Complete(modules, shell)
+		s, err := command.Complete(client, args.CommandArgs[0])
 
 		if err != nil {
 			cli.ExitWithError(err, hasGlobalLog, homeDir)
