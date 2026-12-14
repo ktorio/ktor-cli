@@ -2,25 +2,36 @@ package command
 
 import (
 	"fmt"
+	"net/http"
+	"strings"
+
 	"github.com/ktorio/ktor-cli/internal/app"
 	"github.com/ktorio/ktor-cli/internal/app/cli"
-	"strings"
+	"github.com/ktorio/ktor-cli/internal/app/network"
 )
 
-func Complete(allModules []string, shell string) (string, error) {
+func Complete(client *http.Client, shell string) (string, error) {
+	var complete func([]string) (string, error)
 	switch shell {
 	case "zsh":
-		err, s := completeZsh(allModules)
-		return err, s
+		complete = completeZsh
 	case "bash":
-		err, s := completeBash(allModules)
-		return err, s
+		complete = completeBash
 	case "fish":
-		err, s := completeFish(allModules)
-		return err, s
+		complete = completeFish
 	default:
 		return "", &app.Error{Err: &cli.ShellError{Shell: shell}, Kind: app.UnrecognizedShellError}
 	}
+
+	settings, err := network.FetchSettings(client)
+	if err != nil {
+		return complete(nil)
+	}
+	modules, err := network.ListArtifacts(client, settings.KtorVersion.DefaultId)
+	if err != nil {
+		return complete(nil)
+	}
+	return complete(modules)
 }
 
 func completeFish(allModules []string) (string, error) {
